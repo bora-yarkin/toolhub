@@ -1,5 +1,5 @@
 import {QrCode} from '../vendor/qrcodegen.mjs';
-import {exchange,presentationCipher,token} from './presentation-remote-protocol.mjs';
+import {exchange,lanTest,lanTestCodec,presentationCipher,token} from './presentation-remote-protocol.mjs';
 
 function drawCode(canvas,link) {
   const code=QrCode.encodeText(link,QrCode.Ecc.MEDIUM);
@@ -71,7 +71,8 @@ export function attachPresentationRemote(dialog,button,send,signal) {
         link.value='';
       }
       button.textContent=result.paired?'Remote connected':'Presentation remote';
-      announce(result.paired?'Phone connected.':'Scan the QR code with your phone.');
+      const message=result.paired?'Phone connected.':'Scan the QR code with your phone.';
+      announce(lanTest?message+' LAN HTTP test · traffic is unencrypted.':message);
       for(const [sequence,payload] of result.commands) {
         current.ack=sequence;
         let command;
@@ -98,10 +99,6 @@ export function attachPresentationRemote(dialog,button,send,signal) {
   async function open() {
     panel.showModal();
     if(session) return;
-    if(!window.isSecureContext) {
-      announce('Open ToolHub over HTTPS to use the presentation remote.');
-      return;
-    }
     announce('Creating a pairing link…');
     const current={controller:new AbortController(),ack:0,commandSequence:0};
     session=current;
@@ -112,18 +109,19 @@ export function attachPresentationRemote(dialog,button,send,signal) {
         return;
       }
       current.credentials={id,token:presenter};
-      const key=token();
-      current.cipher=await presentationCipher(key,id);
+      const key=lanTest?'':token();
+      current.cipher=lanTest?lanTestCodec():await presentationCipher(key,id);
       if(session!==current) return;
       const url=new URL('/presentation-remote.html',location.origin);
-      url.hash=new URLSearchParams({id,invitation,key}).toString();
+      url.hash=new URLSearchParams(lanTest?{id,invitation}:{id,invitation,key}).toString();
       drawCode(canvas,url.href);
       link.value=url.href;
       canvas.hidden=link.hidden=copy.disabled=start.disabled=false;
       send('subscribe');
       void poll(current);
     } catch(error) {
-      if(session===current) end(error.status===401?error.message:'Could not start the presentation remote.');
+      if(session===current) end(lanTest&&error.status===403?'Start ToolHub with --lan-http-remote to test on a local IP.':
+        error.status===401?error.message:'Could not start the presentation remote.');
     }
   }
 

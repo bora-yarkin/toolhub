@@ -1,4 +1,4 @@
-const shellName='toolhub-shell-7';
+const shellName='toolhub-shell-8';
 const officeName='toolhub-onlyoffice-9.3-v4';
 const officeScope='/vendor/onlyoffice-9.3/';
 const shellAssets=[

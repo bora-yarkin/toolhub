@@ -1,5 +1,14 @@
 const encoder=new TextEncoder();
 const decoder=new TextDecoder();
+export const lanTest=location.protocol==='http:'&&!window.isSecureContext;
+
+export function lanTestCodec() {
+  if(!lanTest) throw new Error('Plaintext presentation messages are limited to LAN HTTP testing.');
+  return {
+    seal(_direction,data) { return encode64(encoder.encode(JSON.stringify(data))); },
+    open(_direction,frame) { return JSON.parse(decoder.decode(decode64(frame))); }
+  };
+}
 export const tokenPattern=/^[a-f0-9]{64}$/;
 
 export function token() {

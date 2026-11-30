@@ -1,4 +1,4 @@
-import {exchange,presentationCipher,token,tokenPattern} from './presentation-remote-protocol.mjs';
+import {exchange,lanTest,lanTestCodec,presentationCipher,token,tokenPattern} from './presentation-remote-protocol.mjs';
 
 const $=selector=>document.querySelector(selector);
 const status=$('#status');
@@ -95,7 +95,7 @@ async function connect() {
   const id=fragment.get('id')||'';
   const invitation=fragment.get('invitation')||'';
   const key=fragment.get('key')||'';
-  if(![id,invitation,key].every(value=>tokenPattern.test(value))) {
+  if(![id,invitation].every(value=>tokenPattern.test(value))||(lanTest?Boolean(key):!tokenPattern.test(key))) {
     announce('Sign in if prompted, then scan the pairing QR code from ToolHub.');
     return;
   }
@@ -104,7 +104,7 @@ async function connect() {
   const {signal}=controller;
   const phone=token();
   const credentials={id,token:phone};
-  const cipher=await presentationCipher(key,id);
+  const cipher=lanTest?lanTestCodec():await presentationCipher(key,id);
   let paired=false;
   let commandSequence=0;
   let seen=0;

@@ -51,6 +51,10 @@ class StaticServerTests(unittest.TestCase):
 
         self.assertEqual(self.request('POST', path, '{}', {**headers, 'Origin': 'https://elsewhere.invalid'})[0], 403)
         self.assertEqual(self.request('POST', path, '{}', {'Origin': origin})[0], 403)
+        lan_host = f'192.168.1.20:{self.listener.server_port}'
+        self.assertEqual(self.request('POST', path, '{"operation":"create"}', {
+            **headers, 'Host': lan_host, 'Origin': f'http://{lan_host}',
+        })[0], 403)
         self.assertEqual(self.request('POST', path, '{', headers)[0], 400)
         self.assertEqual(self.request('POST', path, None, {**headers, 'Content-Length': '1048577'})[0], 413)
         session = exchange('create', 201)

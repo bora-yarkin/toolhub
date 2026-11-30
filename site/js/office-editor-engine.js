@@ -23,7 +23,8 @@
       document:{
         title:name,
         fileType:format,
-        key:crypto.randomUUID(),
+        key:crypto.randomUUID?.()??Array.from(crypto.getRandomValues(new Uint8Array(16)),
+          byte=>byte.toString(16).padStart(2,'0')).join(''),
         ...(isPDF?{isForm:false,localOpenFromBinary:true}:{url:objectURL,directUrl:objectURL}),
         permissions:{edit:true,download:true,print:true}
       },

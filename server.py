@@ -1,5 +1,6 @@
 from argparse import ArgumentParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from ipaddress import IPv4Address, IPv4Network
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
 
@@ -7,13 +8,15 @@ from presentation_remote import PATH as REMOTE_PATH, PresentationRelay, handle_r
 
 
 SITE = Path(__file__).resolve().parent / 'site'
+LAN_NETWORKS = tuple(map(IPv4Network, ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')))
 OFFICE_PATH = '/vendor/onlyoffice-9.3/'
 OFFICE_QUERY = frozenset(('_dc', 'lang', 'customer', 'type', 'frameEditorId', 'parentOrigin',
                          'headerlogo', 'uitheme', 'isForm', 'fileType', 'mode', 'wopi'))
 
 
 class ToolHubServer(ThreadingHTTPServer):
-    def __init__(self, address, handler):
+    def __init__(self, address, handler, lan_http_remote=False):
+        self.lan_http_remote = lan_http_remote
         self.presentation_relay = PresentationRelay()
         super().__init__(address, handler)
 
@@ -76,8 +79,17 @@ def main():
     parser = ArgumentParser(description='Serve the local ToolHub workspace')
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8765)
+    parser.add_argument('--lan-http-remote', action='store_true',
+                        help='Enable unencrypted presentation pairing on a private IPv4 address for testing')
     args = parser.parse_args()
-    with ToolHubServer((args.host, args.port), StaticFiles) as server:
+    if args.lan_http_remote:
+        try:
+            ip = IPv4Address(args.host)
+        except ValueError:
+            parser.error('--lan-http-remote requires --host with your Mac’s private IPv4 address')
+        if not any(ip in network for network in LAN_NETWORKS):
+            parser.error('--lan-http-remote requires --host with a private IPv4 address')
+    with ToolHubServer((args.host, args.port), StaticFiles, args.lan_http_remote) as server:
         print(f'ToolHub is available at http://{args.host}:{server.server_port}', flush=True)
         try:
             server.serve_forever()

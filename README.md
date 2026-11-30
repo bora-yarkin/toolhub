@@ -41,7 +41,15 @@ Both devices need to reach the same ToolHub URL. For a Cloudflare Tunnel, use a 
 
 For other reverse proxies, use HTTPS, preserve the public `Host` header, and forward same-origin POST requests to `/api/presentation-remote` without caching. The remote requires a single running ToolHub server for both browsers and an online session. Static-only hosting supports the workspace without the remote.
 
-A pairing link authorizes one phone and expires after ten minutes if unused. The browsers encrypt slide previews, notes, and commands before sending them to the relay, which holds them in memory. Keep the pairing link private. **Stop remote** closes the session immediately when the server is reachable. Sessions also expire after two minutes without presenter contact or after eight hours.
+A pairing link authorizes one phone and expires after ten minutes if unused. On HTTPS and localhost, the browsers encrypt slide previews, notes, and commands before sending them to the relay, which holds them in memory. Keep the pairing link private. **Stop remote** closes the session immediately when the server is reachable. Sessions also expire after two minutes without presenter contact or after eight hours.
+
+For a phone test on the same Wi-Fi, replace the example IP with your computer’s private IPv4 address and start the server explicitly in LAN HTTP mode.
+
+```sh
+python3 server.py --host 192.168.1.20 --lan-http-remote
+```
+
+Open `http://192.168.1.20:8765/` on the presenter computer before creating the QR code. This test mode sends previews, notes, commands, and pairing credentials without encryption. Use it on a trusted LAN with a test deck. Omit the flag when deploying ToolHub behind an HTTPS reverse proxy.
 
 ## Current limits
 

@@ -5,11 +5,11 @@ const {spawn}=require('node:child_process');
 const {chromium}=require(process.env.TOOLHUB_PLAYWRIGHT||'playwright');
 
 async function run() {
-  const server=spawn('python3',['server.py','--port','0'],{stdio:['ignore','pipe','inherit']});
+  const external=process.env.TOOLHUB_TEST_URL;
+  const server=external?null:spawn('python3',['server.py','--port','0'],{stdio:['ignore','pipe','inherit']});
   const browsers=[];
   try {
-    const [line]=await once(server.stdout,'data');
-    const base=line.toString().trim().split(' ').at(-1);
+    const base=external??(await once(server.stdout,'data'))[0].toString().trim().split(' ').at(-1);
     const args=process.env.TOOLHUB_BROWSER_SINGLE_PROCESS==='1'?
       ['--single-process','--no-zygote','--disable-gpu']:[];
     const launch={args,channel:process.env.TOOLHUB_BROWSER_CHANNEL};
@@ -30,6 +30,7 @@ async function run() {
     assert.equal(link.origin,base);
     assert.equal(link.pathname,'/presentation-remote.html');
     assert.equal(link.search,'');
+    assert.equal(new URLSearchParams(link.hash.slice(1)).has('key'),await host.evaluate(()=>window.isSecureContext));
     await phone.goto(link.href);
     await phone.getByText('Slide 1 of 3',{exact:true}).waitFor();
     await phone.getByText('Presenter note 1',{exact:true}).waitFor();
@@ -60,9 +61,11 @@ async function run() {
     console.log('Presentation QR, notes, previews, controls, timers, fullscreen and session closure verified in two browsers.');
   } finally {
     await Promise.all(browsers.map(browser=>browser.close()));
-    const exited=once(server,'exit');
-    server.kill();
-    await exited;
+    if(server) {
+      const exited=once(server,'exit');
+      server.kill();
+      await exited;
+    }
   }
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

@@ -137,15 +137,17 @@ class PresentationRelay:
 
 
 def handle_remote(handler, relay):
-    """Require a same-origin JSON request from an HTTPS host or local development."""
+    """Require same-origin JSON, with HTTP limited to loopback or the opted-in LAN listener."""
     handler.connection.settimeout(5)
     origin = handler.headers.get('Origin', '')
     host = handler.headers.get('Host', '')
     try:
         parsed = urlsplit(origin)
         local = parsed.hostname in ('127.0.0.1', 'localhost', '::1')
+        address, port = handler.server.server_address
+        lan_test = handler.server.lan_http_remote and host == (address if port == 80 else f'{address}:{port}')
         allowed = (origin == f'{parsed.scheme}://{host}'
-                   and (parsed.scheme == 'https' or (parsed.scheme == 'http' and local)))
+                   and (parsed.scheme == 'https' or (parsed.scheme == 'http' and (local or lan_test))))
     except ValueError:
         allowed = False
     status, response = 403, {}
